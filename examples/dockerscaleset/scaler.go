@@ -59,6 +59,15 @@ func (a *Scaler) HandleDesiredRunnerCount(ctx context.Context, count int) (int, 
 	return a.runners.count(), nil
 }
 
+func (a *Scaler) HandleJobAssigned(ctx context.Context, jobInfo *scaleset.JobAssigned) error {
+	a.logger.Info(
+		"Job assigned",
+		slog.Int64("runnerRequestId", jobInfo.RunnerRequestID),
+		slog.String("jobId", jobInfo.JobID),
+	)
+	return nil
+}
+
 func (a *Scaler) HandleJobStarted(ctx context.Context, jobInfo *scaleset.JobStarted) error {
 	a.logger.Info(
 		"Job started",

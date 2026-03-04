@@ -136,6 +136,7 @@ func New(client Client, config Config, options ...Option) (*Listener, error) {
 
 // Scaler defines the interface for handling scale set messages.
 type Scaler interface {
+	HandleJobAssigned(ctx context.Context, jobInfo *scaleset.JobAssigned) error
 	HandleJobStarted(ctx context.Context, jobInfo *scaleset.JobStarted) error
 	HandleJobCompleted(ctx context.Context, jobInfo *scaleset.JobCompleted) error
 	HandleDesiredRunnerCount(ctx context.Context, count int) (int, error)
@@ -210,6 +211,13 @@ func (l *Listener) handleMessage(ctx context.Context, handler Scaler, msg *scale
 		return fmt.Errorf("failed to delete message: %w", err)
 	}
 
+	// Process JobAssigned FIRST so request labels are available
+	// when HandleDesiredRunnerCount creates VMs.
+	for _, jobAssigned := range msg.JobAssignedMessages {
+		if err := handler.HandleJobAssigned(ctx, jobAssigned); err != nil {
+			return fmt.Errorf("failed to handle job assigned: %w", err)
+		}
+	}
 	for _, jobStarted := range msg.JobStartedMessages {
 		l.metricsRecorder.RecordJobStarted(jobStarted)
 		if err := handler.HandleJobStarted(ctx, jobStarted); err != nil {
